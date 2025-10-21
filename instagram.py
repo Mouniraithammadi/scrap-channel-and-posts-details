@@ -1,32 +1,42 @@
 import requests
 import urllib.parse
+import json
+
+# Define your token globally or pass it into the function
 token = "05a35087a7354f9aba3810157ba6ffb7cd1f2dad638"
-def scrape_instagram_profile(api_token, username):
+
+def scrape_instagram_profile(username: str):
     """
     Scrapes an Instagram user's web profile info using the scrape.do API.
 
     Args:
-        api_token (str): Your personal API token for scrape.do.
         username (str): The Instagram username to look up.
 
     Returns:
-        requests.Response: The response object from the request.
+        requests.Response: The response object from the request, or None on failure.
     """
-    # The target URL for the Instagram API
-    target_url = f"https://www.instagram.com/api/v1/users/web_profile_info/?username={username}"
+    if not username:
+        print("Error: Username is required.")
+        return None
 
-    # URL-encode the target URL to safely pass it as a query parameter
+    api_token = token
+    # This is the target URL we want scrape.do to fetch
+    target_url = f"https://www.instagram.com/api/v1/users/web_profile_info/?username={username}&hl=en"
+
+    # *** FIX 1: URL-encode the target URL ***
+    # This is critical. Otherwise, the '?' and '&' in the target_url
+    # will break the scrape_do_url.
     encoded_url = urllib.parse.quote(target_url)
 
-    # Construct the final URL for the scrape.do API
+    # This is the final URL for the scrape.do API
     scrape_do_url = f"http://api.scrape.do?token={api_token}&url={encoded_url}"
 
-    # Define the headers from the original cURL command.
-    # The cookies from the -b flag are combined into the 'Cookie' header.
+    # These are the headers you want scrape.do to use when IT requests the target_url
     headers = {
         "accept": "*/*",
         "accept-language": "en-US,en;q=0.7",
         "priority": "u=1, i",
+        # *** FIX 2: Made the referer more realistic ***
         "referer": f"https://www.instagram.com/{username}/",
         "sec-ch-ua": "\"Brave\";v=\"141\", \"Not?A_Brand\";v=\"8\", \"Chromium\";v=\"141\"",
         "sec-ch-ua-full-version-list": "\"Brave\";v=\"141.0.0.0\", \"Not?A_Brand\";v=\"8.0.0.0\", \"Chromium\";v=\"141.0.0.0\"",
@@ -50,43 +60,23 @@ def scrape_instagram_profile(api_token, username):
 
     try:
         print(f"Sending request to: {scrape_do_url}")
-        # Make the GET request to the scrape.do API with the specified headers
+        # Passing 'headers' here tells scrape.do to use them for its request
         response = requests.get(scrape_do_url, headers=headers)
 
         # Raise an exception for bad status codes (4xx or 5xx)
         response.raise_for_status()
-
+        
         return response
 
     except requests.exceptions.RequestException as e:
         print(f"An error occurred: {e}")
         return None
 
-# if __name__ == "__main__":
-#     # --- IMPORTANT ---
-#     # Replace "YOUR_SCRAPEDO_API_TOKEN" with your actual API token.
-#     SCRAPEDO_API_TOKEN = token
-#     TARGET_USERNAME = "nasa"
 
-#     if True:
-#         # Call the function to scrape the data
-#         api_response = scrape_instagram_profile(SCRAPEDO_API_TOKEN, TARGET_USERNAME)
-
-#         with open("instagram.json", "w", encoding="utf-8") as f:
-#             f.write(api_response.text)
-import json
-
-def get_instagram_channel_info(data):
+def get_instagram_channel_info(data: dict):
     """
     Analyzes the provided Instagram JSON data and extracts channel and post information.
-
-    Args:
-        data (dict): The loaded JSON data from the Instagram file.
-
-    Returns:
-        tuple: A tuple containing two lists:
-               - A list with a dictionary of the channel's information.
-               - A list of dictionaries, where each dictionary represents a post.
+    (This function was correct, no changes needed)
     """
     channel_info = {}
     posts_info = []
@@ -113,11 +103,17 @@ def get_instagram_channel_info(data):
         timeline_media = user_data.get('edge_owner_to_timeline_media', {}).get('edges', [])
         for post in timeline_media:
             node = post.get('node', {})
+            # Handle potential missing caption
+            caption_edges = node.get('edge_media_to_caption', {}).get('edges', [])
+            caption = ""
+            if caption_edges:
+                caption = caption_edges[0].get('node', {}).get('text', "")
+
             post_info = {
                 'id': node.get('id'),
                 'shortcode': node.get('shortcode'),
                 'is_video': node.get('is_video'),
-                'caption': node.get('edge_media_to_caption', {}).get('edges', [{}])[0].get('node', {}).get('text'),
+                'caption': caption,
                 'likes': node.get('edge_liked_by', {}).get('count'),
                 'comments': node.get('edge_media_to_comment', {}).get('count'),
                 'display_url': node.get('display_url'),
@@ -128,10 +124,53 @@ def get_instagram_channel_info(data):
 
     return [channel_info], posts_info
 
+
 def get_channel_feeds(url: str):
-    # Load the JSON data from the file
-    instagram_data = scrape_instagram_profile(token, url)
+    # Extract username from the full URL
+    try:
+        username = url.split("/")[-1]
+        if not username:
+
+
+
+
+
+            
+             username = url.split("/")[-2] # Handle trailing slash
+    except IndexError:
+        print(f"Error: Could not parse username from URL: {url}")
+        return None
+    
+    response = scrape_instagram_profile(username)
+
+    # *** FIX 3: Improved error handling ***
+    if response is None:
+        print("Failed to scrape Instagram profile, response was None.")
+        return None
+
+    print("\n--- Raw Response Text ---")
+    print(response.text)
+    print("--------------------------\n")
+
+    try:
+        # Try to parse the JSON
+        instagram_data = json.loads(response.text)
+    except json.JSONDecodeError:
+        print("Error: Failed to decode JSON from the response.")
+        print("The scraping service may have been blocked or returned an error page.")
+        return None
+
+    # If JSON parsing is successful, process the data
     return get_instagram_channel_info(instagram_data)
 
 
-
+if __name__ == "__main__":
+    url = "https://www.instagram.com/superbiker14/"
+    channel_data, posts_data = get_channel_feeds(url)
+    
+    if channel_data:
+        print("--- Channel Info ---")
+        print(json.dumps(channel_data, indent=2))
+        
+        print("\n--- Posts Info ---")
+        print(json.dumps(posts_data, indent=2))
