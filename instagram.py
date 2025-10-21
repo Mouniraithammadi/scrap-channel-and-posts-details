@@ -130,11 +130,6 @@ def get_channel_feeds(url: str):
     try:
         username = url.split("/")[-1]
         if not username:
-
-
-
-
-
             
              username = url.split("/")[-2] # Handle trailing slash
     except IndexError:
@@ -166,11 +161,6 @@ def get_channel_feeds(url: str):
 
 if __name__ == "__main__":
     url = "https://www.instagram.com/superbiker14/"
-    channel_data, posts_data = get_channel_feeds(url)
+    channel_data = get_channel_feeds(url)
     
-    if channel_data:
-        print("--- Channel Info ---")
-        print(json.dumps(channel_data, indent=2))
-        
-        print("\n--- Posts Info ---")
-        print(json.dumps(posts_data, indent=2))
+    print(channel_data)
