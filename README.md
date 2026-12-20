@@ -24,7 +24,7 @@ These libraries use the [scrape.do](https://scrape.do) service for web scraping.
 
 1. Sign up for a scrape.do account
 2. Get your API token
-3. Replace the hardcoded tokens in each library file
+3. Configure a private token for the modules you intend to use.
 
 ## Usage
 
@@ -150,13 +150,11 @@ print(data)
 
 ## Configuration
 
-### Updating API Tokens
+### Local credentials and sample data
 
-Each library file contains a hardcoded API token. Update these tokens in the respective files:
+The modules currently contain inline token assignments. Replace those assignments locally with a lookup such as `os.environ["SCRAPEDO_TOKEN"]` after importing `os`. Set the variable outside Git. Revoke any token previously committed.
 
-- **tiktok.py**: Line 7 - `token = "your_tiktok_token"`
-- **instagram.py**: Line 3 - `token = "your_instagram_token"`  
-- **youtube.py**: Line 10 - `token = "your_youtube_token"`
+To compare output shapes without live calls, inspect the top-level keys in [the Instagram example](instagram_channel_and_posts.json), [the TikTok example](tiktok_data.json), and [the YouTube example](channel_and_video_details.json). Redact personal identifiers before sharing samples.
 
 ### Error Handling
 
@@ -223,3 +221,7 @@ scrap-channel-and-posts-details/
 ## License
 
 This project is for educational purposes. Please respect the terms of service of the platforms you're scraping and use responsibly.
+
+---
+
+**Topics** · [python](https://github.com/topics/python) · [social-media](https://github.com/topics/social-media) · [data-extraction](https://github.com/topics/data-extraction) · [youtube](https://github.com/topics/youtube) · [instagram](https://github.com/topics/instagram) · [tiktok](https://github.com/topics/tiktok)
